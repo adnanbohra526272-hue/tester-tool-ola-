@@ -1,0 +1,17 @@
+name: ola_obd_app
+description: "A new Flutter project for Ola S1 Pro ESP32 OBD diagnostic."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  provider: ^6.0.5
+  web_socket_channel: ^3.0.1
+  flutter_blue_plus: ^1.31.2
+  shared_preferences: ^2.2.3
+  permission_handler: ^11.3.1
+  intl: ^0.19.0
