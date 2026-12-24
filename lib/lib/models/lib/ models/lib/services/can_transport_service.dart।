@@ -1,0 +1,84 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter_blue_plus/ flutter_blue_plus.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
+
+class CanTransportService {
+  WebSocketChannel? _channel;
+  StreamSubscription? _bleSubscription;
+  BluetoothDevice? _bleDevice;
+  BluetoothCharacteristic? _bleCharacteristic;
+
+  final StreamController<String> _logController =
+      StreamController<String>.broadcast();
+
+  Stream<String> get logs => _logController.stream;
+
+  void _log(String message) {
+    print('[CAN] $message');
+    _logController.add(message);
+  }
+
+  Future<void> connectWifi() async {
+    try {
+      _channel = WebSocketChannel.connect(
+          Uri.parse('ws://192.168.4.1:81'));
+      _log('WiFi connected to 192.168.4.1');
+      _listenWifi();
+    } catch (e) {
+      _log('WiFi Error: $e');
+    }
+  }
+
+  void _listenWifi() {
+    _channel?.stream.listen((message) {
+      _log('WiFi RX: $message');
+    }, onError: (error) {
+      _log('WiFi Stream Error: $error');
+    }, onDone: () {
+      _log('WiFi Disconnected');
+    });
+  }
+
+  Future<void> sendCanFrame(List<int id, List<int> bytes) async {
+    final payload = {
+      'type': 'can_tx',
+      'id': id,
+      'bytes': bytes,
+    };
+    if (_channel != null) {
+      _channel!.sink.add(jsonEncode(payload));
+      _log('WiFi TX: $payload');
+    } else if (_bleCharacteristic != null) {
+      await _bleCharacteristic!.write(payload['bytes'],
+          withoutResponse: false);
+      _log('BLE TX Sent');
+    }
+  }
+
+  Future<void> disconnectWifi() async {
+    await _channel?.sink.close();
+    _channel = null;
+    _log('WiFi Disconnected');
+  }
+
+  Future<void> connectBle() async {
+    try {
+      await FlutterBluePlus.turnOn();
+      _log('Scanning BLE devices...');
+      final subscription = FlutterBluePlus.onScanResults.listen((results) {
+        for (ScanResult r in results) {
+          if (r.device.platformName.isNotEmpty) {
+            _log('Found BLE: ${r.device.platformName} (${r.device.remoteId})');
+          }
+        }
+      });
+      await FlutterBluePlus.startScan(timeout: Duration(seconds: 4));
+      await Future.delayed(Duration(seconds: 4));
+      await FlutterBluePlus.stopScan();
+      subscription.cancel();
+    } catch (e) {
+      _log('BLE Error: $e');
+    }
+  }
+}
