@@ -1,21 +1,24 @@
-on: [push]
-
+name: Flutter Build
+on:
+​push:
+branches: [ main ]
 jobs:
-
 build:
-
 runs-on: ubuntu-latest
-
 steps:
-
-- uses: actions/checkout@v3
-
-- uses: subosito/flutter-action@v2
-
+- uses: actions/checkout@v4
+- name: Set up Java
+uses: actions/setup-java@v4
 with:
-
+distribution: 'zulu'
+Java-version: '17'
+- name: Set up Flutter
+uses: subosito/flutter-action@v2
+​with:
 channel: 'stable'
-
-- run: flutter pub get
-
+- name: Install dependencies
+run: flutter pub get
+- name: Run tests
+run: flutter test
+- name: Build APK
 run: flutter build apk --release
