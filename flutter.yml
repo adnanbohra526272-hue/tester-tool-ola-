@@ -1,6 +1,7 @@
+
 name: Flutter Build
 on:
-​push:
+push:
 branches: [ main ]
 jobs:
 build:
@@ -11,10 +12,10 @@ steps:
 uses: actions/setup-java@v4
 with:
 distribution: 'zulu'
-Java-version: '17'
+java-version: '17'
 - name: Set up Flutter
 uses: subosito/flutter-action@v2
-​with:
+with:
 channel: 'stable'
 - name: Install dependencies
 run: flutter pub get
